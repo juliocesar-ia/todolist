@@ -1,17 +1,18 @@
-FROM ubuntu:latest AS build 
+# ===== STAGE 1: BUILD =====
+FROM maven:3.9.6-eclipse-temurin-17 AS build
+WORKDIR /app
 
-RUN apt-get update
-RUN apt-get install eclipse-temurin-17-jdk -y
+COPY pom.xml .
+RUN mvn dependency:go-offline
 
 COPY . .
+RUN mvn clean package -DskipTests
 
-RUN apt-get install maven -y
-RUN mvn clean install
+# ===== STAGE 2: RUN =====
+FROM eclipse-temurin:17-jre
+WORKDIR /app
 
-FROM eclipse-temurin:17-jdk-slim
+COPY --from=build /app/target/todolist-1.0.0.jar app.jar
 
 EXPOSE 8080
-
-COPY --from=build /target/todolist-1.0.0.jar app.jar
-
-ENTRYPOINT [ "java", "-jar", "app.jar" ]
+ENTRYPOINT ["java", "-jar", "app.jar"]
